@@ -1,0 +1,135 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#131526">
+  <title>Lead Inbox · Lead Triage</title>
+  <link rel="stylesheet" href="styles.css">
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+  <aside class="sidebar">
+    <a class="brand" href="/" aria-label="Lead Triage home">
+      <span class="brand-icon" data-icon="layers"></span><span>Lead Triage</span>
+    </a>
+    <nav class="sidebar-nav" aria-label="Workspace">
+      <span class="nav-label">Workspace</span>
+      <a class="nav-item selected" href="/" aria-current="page"><span data-icon="inbox"></span>Lead inbox</a>
+      <button class="nav-item" type="button" data-open="import-dialog"><span data-icon="upload"></span>CSV import</button>
+      <button class="nav-item" type="button" data-open="settings-dialog"><span data-icon="settings"></span>Webhook settings</button>
+    </nav>
+    <div class="sidebar-footer">
+      <a class="nav-item" href="/docs" target="_blank" rel="noopener"><span data-icon="code"></span>API documentation<span class="external-icon" data-icon="external"></span></a>
+    </div>
+  </aside>
+
+  <div class="workspace">
+    <header class="topbar">
+      <div class="breadcrumb"><span>Workspace</span><span data-icon="chevron"></span><strong>Lead inbox</strong></div>
+      <button class="button secondary" type="button" id="refresh"><span data-icon="refresh"></span>Refresh</button>
+    </header>
+    <main id="main" tabindex="-1">
+      <div class="page-heading">
+        <div><h1>Lead inbox</h1><p>Capture inbound inquiries, review decisions, and track delivery.</p></div>
+        <div class="heading-actions">
+          <button class="button secondary" type="button" data-open="import-dialog"><span data-icon="upload"></span>Import CSV</button>
+          <button class="button primary" type="button" data-open="intake-dialog"><span data-icon="plus"></span>New lead</button>
+        </div>
+      </div>
+
+      <section class="metrics" aria-label="Lead counts">
+        <button type="button" class="metric" data-status="">
+          <span class="metric-icon violet" data-icon="inbox"></span><span class="metric-label">Total leads</span><strong id="count-total">—</strong>
+        </button>
+        <button type="button" class="metric" data-status="NEEDS_REVIEW">
+          <span class="metric-icon amber" data-icon="clock"></span><span class="metric-label">Needs review</span><strong id="count-review">—</strong>
+        </button>
+        <button type="button" class="metric" data-status="AUTO_QUALIFIED">
+          <span class="metric-icon mint" data-icon="bolt"></span><span class="metric-label">Auto-qualified</span><strong id="count-qualified">—</strong>
+        </button>
+        <button type="button" class="metric" data-status="APPROVED">
+          <span class="metric-icon blue" data-icon="check-circle"></span><span class="metric-label">Approved</span><strong id="count-approved">—</strong>
+        </button>
+      </section>
+
+      <section class="queue panel" aria-labelledby="queue-title">
+        <div class="queue-heading">
+          <div><h2 id="queue-title">Lead queue</h2><p>Open a lead to see its details and take action.</p></div>
+          <button id="export" class="button secondary" type="button" disabled><span data-icon="download"></span>Export CSV</button>
+        </div>
+        <div class="queue-toolbar">
+          <nav id="filters" aria-label="Filter by status"></nav>
+          <label class="search"><span data-icon="search"></span><input id="search" type="search" aria-label="Search leads" placeholder="Search leads"></label>
+        </div>
+        <div class="table-scroll" tabindex="0" role="region" aria-label="Lead queue table">
+          <table>
+            <thead><tr><th scope="col">Contact</th><th scope="col">Company</th><th scope="col">Intent</th><th scope="col">Status</th><th scope="col">Webhook</th><th scope="col">Received</th><th scope="col"><span class="sr-only">Open lead</span></th></tr></thead>
+            <tbody id="leads"></tbody>
+          </table>
+        </div>
+        <div class="queue-footer" id="queue-count" aria-live="polite"></div>
+      </section>
+    </main>
+  </div>
+  <div class="notifications">
+    <p id="message" class="notice" role="status" hidden></p>
+    <p id="page-error" class="notice error" role="alert" hidden></p>
+  </div>
+
+  <dialog id="intake-dialog" aria-labelledby="intake-title">
+    <header class="dialog-header"><div><h2 id="intake-title">New lead</h2><p>Paste an inquiry to extract and triage it.</p></div><button class="icon-button" type="button" data-close aria-label="Close"><span data-icon="x"></span></button></header>
+    <form id="lead-form">
+      <div class="dialog-body form-stack">
+        <label>Source<select id="source"><option value="email">Email</option><option value="form">Web form</option><option value="dm">Direct message</option><option value="transcript">Transcript</option></select></label>
+        <div>
+          <label>Message<textarea id="raw" rows="7" maxlength="5000" required aria-describedby="char-count" placeholder="Paste the original inquiry here…"></textarea></label>
+          <p class="char-count" id="char-count">0 / 5,000</p>
+        </div>
+        <div><p class="field-caption">Try an example</p><div id="presets" class="flex-row"></div></div>
+        <p class="inline-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit"><span data-icon="bolt"></span>Triage lead</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="import-dialog" aria-labelledby="import-title">
+    <header class="dialog-header"><div><h2 id="import-title">Import leads</h2><p>Upload up to 100 leads in a CSV file (1 MB max).</p></div><button class="icon-button" type="button" data-close aria-label="Close"><span data-icon="x"></span></button></header>
+    <form id="csv-form">
+      <div class="dialog-body form-stack">
+        <div class="upload-zone" id="upload-zone">
+          <span class="metric-icon violet" data-icon="upload"></span>
+          <label for="file">Choose a CSV file <span class="muted">or drag it here</span></label>
+          <input type="file" id="file" accept=".csv,text/csv" aria-describedby="csv-help" required>
+        </div>
+        <div class="flex-row import-help" id="csv-help">
+          <span>Required columns <code>source</code>, <code>raw_text</code>. Optional <code>external_id</code>.</span>
+          <a id="csv-template" href="data:text/csv;charset=utf-8,source%2Craw_text%2Cexternal_id%0A" download="lead-import-template.csv">Download template</a>
+        </div>
+        <div id="batch-result" class="batch-result" hidden>
+          <p id="batch-summary" role="status"></p>
+          <progress id="progress" value="0" max="1" aria-label="Import progress"></progress>
+          <details><summary>View row results</summary><ul id="batch-rows"></ul></details>
+        </div>
+        <p class="inline-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button class="button secondary" type="button" data-close>Close</button><button class="button primary" type="submit"><span data-icon="upload"></span>Upload CSV</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="settings-dialog" aria-labelledby="settings-title">
+    <header class="dialog-header"><div><h2 id="settings-title">Webhook settings</h2><p>Send auto-qualified and approved leads to an endpoint.</p></div><button class="icon-button" type="button" data-close aria-label="Close"><span data-icon="x"></span></button></header>
+    <form id="settings-form">
+      <div class="dialog-body form-stack">
+        <label>Webhook URL<input type="url" id="webhook" maxlength="2000" placeholder="https://example.com/webhook" aria-describedby="webhook-help"></label>
+        <p class="muted" id="webhook-help">Leave the URL blank and save to disable delivery.</p>
+        <p class="inline-error" role="alert" hidden></p>
+      </div>
+      <footer class="dialog-footer"><button class="button secondary" type="button" data-close>Cancel</button><button class="button primary" type="submit" disabled>Save settings</button></footer>
+    </form>
+  </dialog>
+
+  <dialog id="detail" class="lead-dialog" aria-labelledby="detail-title"></dialog>
+</body>
+</html>
